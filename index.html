@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ガントタスク">
+  <link rel="manifest" href="./manifest.json">
+  <title>ガント × Googleタスク</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --today: #eff6ff;
+      --weekend: #f1f5f9;
+      --label-w: 190px;
+      --day-w: 36px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #0f172a;
+      color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.75; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-dark { background: #1e293b; color: #fff; border-color: #334155; }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 3px 7px; font-size: 11px; }
+
+    .subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .subbar-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* ガントエリア */
+    .gantt-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      min-height: calc(100vh - 120px);
+    }
+    .gantt-grid {
+      display: inline-block;
+      min-width: 100%;
+    }
+    .gantt-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      min-height: 44px;
+    }
+    .gantt-row.header-row {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f8fafc;
+      min-height: 40px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .gantt-row.project-row { background: #fcfdff; }
+    .gantt-row.task-row { background: #fff; min-height: 38px; }
+    .gantt-row.task-row.done .label-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .label-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      width: var(--label-w);
+      min-width: var(--label-w);
+      max-width: var(--label-w);
+      background: inherit;
+      border-right: 2px solid var(--border);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-row .label-col { z-index: 25; justify-content: space-between; }
+    .project-meta {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .project-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .project-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .task-indent {
+      padding-left: 16px;
+    }
+    .task-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .label-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .unscheduled-tag {
+      font-size: 10px;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 1px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .timeline-col {
+      position: relative;
+      display: flex;
+    }
+    .day-cell {
+      width: var(--day-w);
+      min-width: var(--day-w);
+      border-right: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .day-cell.weekend { background: var(--weekend); }
+    .day-cell.today { background: var(--today); color: var(--primary); font-weight: 700; }
+    .header-row .day-cell { padding: 4px 0; line-height: 1.2; }
+
+    /* 親プロジェクトの横棒 */
+    .project-bar {
+      position: absolute;
+      top: 9px;
+      height: 24px;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .project-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+    }
+    .project-bar span { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+
+    /* 子タスクの実行日マーカー */
+    .task-dot {
+      position: absolute;
+      top: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .task-dot.done {
+      background: #94a3b8 !important;
+      opacity: 0.75;
+    }
+
+    .empty-state {
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 12px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .modal-actions-right { display: flex; gap: 8px; margin-left: auto; }
+
+    /* ローディング・トースト */
+    .loading-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #38bdf8;
+      display: none;
+      z-index: 60;
+      animation: pulse 1s infinite;
+    }
+    .loading-bar.active { display: block; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 70;
+      max-width: 90vw;
+    }
+    .toast.show { opacity: 0.95; }
+
+    @media (max-width: 600px) {
+      :root { --label-w: 155px; --day-w: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingBar" class="loading-bar"></div>
+
+  <header>
+    <h1>ガント × Googleタスク</h1>
+    <div class="toolbar">
+      <button id="btnAddProject" class="btn-primary">＋プロジェクト</button>
+      <button id="btnAddTask" class="btn-dark">＋タスク</button>
+      <button id="btnSync" class="btn-dark">↻ 同期</button>
+      <button id="btnSettings" class="btn-dark">⚙</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="subbar-controls">
+      <button id="btnPrev" class="btn-sm">◀ 2週間前</button>
+      <button id="btnToday" class="btn-sm">今日</button>
+      <button id="btnNext" class="btn-sm">2週間後 ▶</button>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:6px;">
+        <input type="checkbox" id="chkHideDone"> 完了を隠す
+      </label>
+    </div>
+    <span id="statusText">未接続</span>
+  </div>
+
+  <main class="gantt-wrap" id="ganttWrap">
+    <div class="empty-state">右上の「⚙」からGASのURLと合言葉を設定してください。</div>
+  </main>
+
+  <!-- 接続設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>GAS 接続設定</h2>
+      <div class="field">
+        <label>GAS ウェブアプリURL（/exec で終わるURL）</label>
+        <input type="url" id="inpGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="field">
+        <label>合言葉（API_TOKEN）</label>
+        <input type="password" id="inpToken" placeholder="setupSheetsで表示された文字列">
+      </div>
+      <p style="font-size:12px;color:#64748b;margin:0;">
+        ※入力値はこの端末のブラウザ内だけに保存され、GitHubには送信されません。
+      </p>
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button type="button" data-close="settingsModal">キャンセル</button>
+          <button type="button" id="btnSaveSettings" class="btn-primary">保存して接続</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- プロジェクト追加・編集モーダル -->
+  <div id="projectModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="projectModalTitle">プロジェクト作成</h2>
+      <input type="hidden" id="inpProjectId">
+      <div class="field">
+        <label>プロジェクト名（カレンダーには出ません）</label>
+        <input type="text" id="inpProjectName" placeholder="例：新企画ページ制作">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>開始日</label>
+          <input type="date" id="inpProjectStart">
+        </div>
+        <div class="field">
+          <label>終了日</label>
+          <input type="date" id="inpProjectEnd">
+        </div>
+      </div>
+      <div class="field">
+        <label>バーの色</label>
+        <input type="color" id="inpProjectColor" value="#3b82f6" style="height:38px;padding:2px;">
+      </div>
+      <div class="field">
+        <label>メモ</label>
+        <textarea id="inpProjectNotes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnDeleteProject" class="btn-danger" style="display:none;">削除</button>
+        <div class="modal-actions-right">
+          <button type="button" data-close="projectModal">キャンセル</button>
+          <button type="button" id="btnSaveProject" class="btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- タスク追加・編集モーダル -->
+  <div id="taskModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="taskModalTitle">タスク作成</h2>
+      <input type="hidden" id="inpTaskId">
+      <div class="field">
+        <label>親プロジェクト</label>
+        <select id="inpTaskProject"></select>
+      </div>
+      <div class="field">
+        <label>タスク名（[親名]は自動付与されます）</label>
+        <input type="text" id="inpTaskTitle" placeholder="例：構成案づくり">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>実行日（入れるとカレンダーに同期）</label>
+          <input type="date" id="inpTaskDate">
+        </div>
+        <div class="field">
+          <label>状態</label>
+          <select id="inpTaskStatus">
+            <option value="open">未完了</option>
+            <option value="done">完了</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>詳細メモ（Google Tasksと同期）</label>
+        <textarea id="inpTaskNotes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnDeleteTask" class="btn-danger" style="display:none;">削除</button>
+        <div class="modal-actions-right">
+          <button type="button" data-close="taskModal">キャンセル</button>
+          <button type="button" id="btnSaveTask" class="btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
