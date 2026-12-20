@@ -6,12 +6,10 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ガントタスク">
-<link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-title" content="ganttchart">
+  <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <title>ガント × Googleタスク</title>
+  <title>ganttchart</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -23,7 +21,7 @@
       --danger: #dc2626;
       --today: #eff6ff;
       --weekend: #f1f5f9;
-      --label-w: 190px;
+      --label-w: 265px;
       --day-w: 36px;
     }
     * { box-sizing: border-box; }
@@ -334,7 +332,9 @@
     .toast.show { opacity: 0.95; }
 
     @media (max-width: 600px) {
-      :root { --label-w: 155px; --day-w: 32px; }
+      :root { --label-w: 230px; --day-w: 32px; }
+      .task-indent { padding-left: 10px; }
+      .project-name { font-size: 12px; }
     }
   </style>
 </head>
@@ -342,7 +342,7 @@
   <div id="loadingBar" class="loading-bar"></div>
 
   <header>
-    <h1>ガント × Googleタスク</h1>
+    <h1>ganttchart</h1>
     <div class="toolbar">
       <button id="btnAddProject" class="btn-primary">＋プロジェクト</button>
       <button id="btnAddTask" class="btn-dark">＋タスク</button>
