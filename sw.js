@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gantt-task-v3';
+const CACHE_NAME = 'gantt-task-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -22,7 +22,6 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  // GASへのAPI通信はキャッシュせず常に最新を取りに行く
   if (e.request.url.includes('script.google.com')) return;
 
   e.respondWith(
