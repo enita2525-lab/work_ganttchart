@@ -1,6 +1,6 @@
 {
-  "name": "ガント × Googleタスク",
-  "short_name": "ガントタスク",
+  "name": "ganttchart",
+  "short_name": "ganttchart",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
