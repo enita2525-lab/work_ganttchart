@@ -21,7 +21,7 @@
       --danger: #dc2626;
       --today: #eff6ff;
       --weekend: #f1f5f9;
-      --label-w: 265px;
+      --label-w: 285px;
       --day-w: 36px;
     }
     * { box-sizing: border-box; }
@@ -49,6 +49,7 @@
       margin: 0;
       font-size: 16px;
       font-weight: 700;
+      cursor: pointer;
     }
     .toolbar {
       display: flex;
@@ -71,6 +72,107 @@
     .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
     .btn-sm { padding: 3px 7px; font-size: 11px; }
 
+    /* ページ切替タブ（全プロジェクト / プロジェクト別） */
+    .page-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .page-tabs::-webkit-scrollbar { display: none; }
+    .page-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .page-tab.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .page-tab-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .page-tab-name {
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .page-tab-pct {
+      font-size: 10px;
+      opacity: 0.78;
+    }
+
+    /* プロジェクト専用ページのヘッダーカード */
+    .project-banner {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px;
+    }
+    .project-banner.show { display: block; }
+    .project-banner-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .project-banner-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .project-banner-color {
+      width: 12px;
+      height: 28px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .project-banner-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .project-banner-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .project-banner-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .project-banner-notes {
+      margin: 8px 0 0;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+
     .subbar {
       display: flex;
       align-items: center;
@@ -89,7 +191,7 @@
     .gantt-wrap {
       overflow-x: auto;
       background: var(--surface);
-      min-height: calc(100vh - 120px);
+      min-height: calc(100vh - 170px);
     }
     .gantt-grid {
       display: inline-block;
@@ -131,6 +233,21 @@
       gap: 6px;
     }
     .header-row .label-col { z-index: 25; justify-content: space-between; }
+
+    .toggle-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #fff;
+      color: #475569;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
     .project-meta {
       flex: 1;
       min-width: 0;
@@ -166,6 +283,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
+    }
+    .time-tag {
+      font-size: 10px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
     .unscheduled-tag {
       font-size: 10px;
@@ -364,7 +491,7 @@
     .toast.show { opacity: 0.95; }
 
     @media (max-width: 600px) {
-      :root { --label-w: 230px; --day-w: 32px; }
+      :root { --label-w: 240px; --day-w: 32px; }
       .task-indent { padding-left: 10px; }
       .project-name { font-size: 12px; }
     }
@@ -374,7 +501,7 @@
   <div id="loadingBar" class="loading-bar"></div>
 
   <header>
-    <h1>ganttchart</h1>
+    <h1 id="appTitle">ganttchart</h1>
     <div class="toolbar">
       <button id="btnAddProject" class="btn-primary">＋プロジェクト</button>
       <button id="btnAddTask" class="btn-dark">＋タスク</button>
@@ -383,11 +510,18 @@
     </div>
   </header>
 
+  <!-- 全プロジェクト / プロジェクト別 切替タブ -->
+  <nav id="pageTabs" class="page-tabs"></nav>
+
+  <!-- プロジェクト専用ページ用ヘッダー -->
+  <section id="projectBanner" class="project-banner"></section>
+
   <div class="subbar">
     <div class="subbar-controls">
       <button id="btnPrev" class="btn-sm">◀ 2週間前</button>
       <button id="btnToday" class="btn-sm">今日</button>
       <button id="btnNext" class="btn-sm">2週間後 ▶</button>
+      <button id="btnToggleAll" class="btn-sm">すべて展開</button>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:6px;">
         <input type="checkbox" id="chkHideDone"> 完了を隠す
       </label>
@@ -483,15 +617,30 @@
           <input type="date" id="inpTaskDeadline">
         </div>
       </div>
-      <div class="field">
-        <label>状態</label>
-        <select id="inpTaskStatus">
-          <option value="open">未完了</option>
-          <option value="done">完了</option>
-        </select>
+      <div class="field-row">
+        <div class="field">
+          <label>実施目標時間（カレンダー説明欄へ）</label>
+          <input type="text" id="inpTaskTargetTime" list="targetTimePresets" placeholder="例：30分、1.5時間">
+          <datalist id="targetTimePresets">
+            <option value="15分"></option>
+            <option value="30分"></option>
+            <option value="45分"></option>
+            <option value="1時間"></option>
+            <option value="1.5時間"></option>
+            <option value="2時間"></option>
+            <option value="3時間"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label>状態</label>
+          <select id="inpTaskStatus">
+            <option value="open">未完了</option>
+            <option value="done">完了</option>
+          </select>
+        </div>
       </div>
       <div class="field">
-        <label>詳細メモ（Google Tasksと同期）</label>
+        <label>詳細メモ（Googleカレンダー説明欄に同期）</label>
         <textarea id="inpTaskNotes" rows="2"></textarea>
       </div>
       <div class="modal-actions">
