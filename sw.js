@@ -1,12 +1,10 @@
-const CACHE_NAME = 'gantt-task-v2';
+const CACHE_NAME = 'gantt-task-v3';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './manifest.json',
-  './apple-touch-icon.png',
-  './icon-192.png',
-  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {
