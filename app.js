@@ -53,12 +53,10 @@ function bindEvents() {
     render();
   });
 
-  // モーダル閉じる
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.close));
   });
 
-  // 設定保存
   document.getElementById('btnSaveSettings').addEventListener('click', () => {
     const url = document.getElementById('inpGasUrl').value.trim();
     const token = document.getElementById('inpToken').value.trim();
@@ -72,11 +70,9 @@ function bindEvents() {
     loadData(true);
   });
 
-  // プロジェクト保存・削除
   document.getElementById('btnSaveProject').addEventListener('click', saveProject);
   document.getElementById('btnDeleteProject').addEventListener('click', deleteProject);
 
-  // タスク保存・削除
   document.getElementById('btnSaveTask').addEventListener('click', saveTask);
   document.getElementById('btnDeleteTask').addEventListener('click', deleteTask);
 }
@@ -95,7 +91,6 @@ async function apiPost(action, payload = {}) {
 
   setBusy(true);
   try {
-    // CORSプリフライト回避のため text/plain でJSON文字列を送信
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -179,6 +174,7 @@ async function saveTask() {
     project_id: document.getElementById('inpTaskProject').value,
     title: document.getElementById('inpTaskTitle').value.trim(),
     do_date: document.getElementById('inpTaskDate').value,
+    deadline: document.getElementById('inpTaskDeadline').value,
     status: document.getElementById('inpTaskStatus').value,
     notes: document.getElementById('inpTaskNotes').value,
   };
@@ -263,18 +259,18 @@ function render() {
     const children = state.tasks
       .filter((t) => t.project_id === proj.project_id)
       .filter((t) => !state.hideDone || t.status !== 'done')
-      .sort((a, b) => (a.do_date || '9999').localeCompare(b.do_date || '9999'));
+      .sort((a, b) => (a.do_date || a.deadline || '9999').localeCompare(b.do_date || b.deadline || '9999'));
 
     children.forEach((task) => {
       grid.appendChild(buildTaskRow(task, proj.color || '#3b82f6', days, dayW, today));
     });
   });
 
-  // 未分類タスク（project_idが空 or 該当親なし）
+  // 未分類タスク
   const orphans = state.tasks
     .filter((t) => !t.project_id || !projectIds.has(t.project_id))
     .filter((t) => !state.hideDone || t.status !== 'done')
-    .sort((a, b) => (a.do_date || '9999').localeCompare(b.do_date || '9999'));
+    .sort((a, b) => (a.do_date || a.deadline || '9999').localeCompare(b.do_date || b.deadline || '9999'));
 
   if (orphans.length > 0) {
     const sep = document.createElement('div');
@@ -326,7 +322,6 @@ function buildProjectRow(proj, days, dayW, today) {
 
   const timeline = buildEmptyCells(days, today);
 
-  // 期間バー描画
   if (proj.start_date && proj.end_date) {
     const viewEnd = days[days.length - 1];
     if (proj.end_date >= days[0] && proj.start_date <= viewEnd) {
@@ -383,17 +378,76 @@ function buildTaskRow(task, color, days, dayW, today) {
   row.appendChild(label);
 
   const timeline = buildEmptyCells(days, today);
+  const viewStart = days[0];
+  const viewEnd = days[days.length - 1];
+  const isDone = task.status === 'done';
+  const openEdit = () => openTaskModal(task, task.project_id);
 
-  if (task.do_date && task.do_date >= days[0] && task.do_date <= days[days.length - 1]) {
-    const idx = diffDays(days[0], task.do_date);
+  // 1. 実行日〜期限をつなぐ横線（実行日と期限が別日のとき）
+  if (task.do_date && task.deadline && task.do_date !== task.deadline) {
+    const isOverdue = task.deadline < task.do_date;
+    const spanStart = isOverdue ? task.deadline : task.do_date;
+    const spanEnd = isOverdue ? task.do_date : task.deadline;
+
+    if (spanEnd >= viewStart && spanStart <= viewEnd) {
+      const leftX =
+        spanStart < viewStart
+          ? 0
+          : diffDays(viewStart, spanStart) * dayW + dayW / 2;
+      const rightX =
+        spanEnd > viewEnd
+          ? days.length * dayW
+          : diffDays(viewStart, spanEnd) * dayW + dayW / 2;
+
+      const line = document.createElement('div');
+      line.className = 'task-span-line' + (isDone ? ' done' : '');
+      line.style.left = leftX + 'px';
+      line.style.width = Math.max(0, rightX - leftX) + 'px';
+      line.style.background = isOverdue && !isDone ? '#ef4444' : color;
+      line.title = `実行日:${task.do_date} → 期限:${task.deadline}`;
+      line.addEventListener('click', openEdit);
+      timeline.appendChild(line);
+    }
+  }
+
+  // 2. 実行日の塗りつぶし丸
+  if (task.do_date && task.do_date >= viewStart && task.do_date <= viewEnd) {
+    const idx = diffDays(viewStart, task.do_date);
     const dot = document.createElement('div');
-    dot.className = 'task-dot' + (task.status === 'done' ? ' done' : '');
+    dot.className = 'task-dot' + (isDone ? ' done' : '');
     dot.style.left = idx * dayW + Math.floor((dayW - 22) / 2) + 'px';
     dot.style.background = color;
-    dot.textContent = task.status === 'done' ? '✓' : '●';
-    dot.title = `${task.do_date} ${task.title}`;
-    dot.addEventListener('click', () => openTaskModal(task, task.project_id));
+    dot.textContent = isDone ? '✓' : '●';
+    dot.title = task.deadline
+      ? `実行日:${task.do_date} / 期限:${task.deadline} ${task.title}`
+      : `実行日:${task.do_date} ${task.title}`;
+
+    // 実行日と期限が同じ日の場合は外側にリングを重ねる
+    if (task.deadline && task.deadline === task.do_date) {
+      const ringColor = isDone ? '#94a3b8' : color;
+      dot.style.boxShadow = `0 0 0 2px #fff, 0 0 0 4.5px ${ringColor}`;
+    }
+
+    dot.addEventListener('click', openEdit);
     timeline.appendChild(dot);
+  }
+
+  // 3. 期限の白抜き丸（実行日と別日のとき）
+  if (
+    task.deadline &&
+    task.deadline !== task.do_date &&
+    task.deadline >= viewStart &&
+    task.deadline <= viewEnd
+  ) {
+    const idx = diffDays(viewStart, task.deadline);
+    const isOverdue = task.do_date && task.deadline < task.do_date;
+    const deadlineDot = document.createElement('div');
+    deadlineDot.className = 'task-deadline-dot' + (isDone ? ' done' : '');
+    deadlineDot.style.left = idx * dayW + Math.floor((dayW - 22) / 2) + 'px';
+    deadlineDot.style.borderColor = isOverdue && !isDone ? '#ef4444' : color;
+    deadlineDot.title = `期限:${task.deadline} ${task.title}`;
+    deadlineDot.addEventListener('click', openEdit);
+    timeline.appendChild(deadlineDot);
   }
 
   row.appendChild(timeline);
@@ -449,6 +503,7 @@ function openTaskModal(task, defaultProjectId) {
   sel.value = task ? task.project_id || '' : defaultProjectId || '';
   document.getElementById('inpTaskTitle').value = task ? task.title : '';
   document.getElementById('inpTaskDate').value = task ? task.do_date || '' : todayYmd();
+  document.getElementById('inpTaskDeadline').value = task ? task.deadline || '' : '';
   document.getElementById('inpTaskStatus').value = task ? task.status || 'open' : 'open';
   document.getElementById('inpTaskNotes').value = task ? task.notes || '' : '';
   document.getElementById('btnDeleteTask').style.display = task ? 'inline-block' : 'none';
