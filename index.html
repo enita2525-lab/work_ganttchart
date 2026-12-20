@@ -222,7 +222,20 @@
     }
     .project-bar span { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
 
-    /* 子タスクの実行日マーカー */
+    /* 子タスクの実行日〜期限をつなぐ横線 */
+    .task-span-line {
+      position: absolute;
+      top: 17px;
+      height: 4px;
+      border-radius: 2px;
+      z-index: 1;
+      cursor: pointer;
+    }
+    .task-span-line.done {
+      background: #cbd5e1 !important;
+    }
+
+    /* 子タスクの実行日マーカー（塗りつぶし丸） */
     .task-dot {
       position: absolute;
       top: 8px;
@@ -236,11 +249,30 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
+      z-index: 2;
       box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
     .task-dot.done {
       background: #94a3b8 !important;
-      opacity: 0.75;
+      opacity: 0.85;
+    }
+
+    /* 子タスクの期限マーカー（白抜き丸） */
+    .task-deadline-dot {
+      position: absolute;
+      top: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid var(--primary);
+      cursor: pointer;
+      z-index: 2;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .task-deadline-dot.done {
+      border-color: #94a3b8 !important;
+      opacity: 0.85;
     }
 
     .empty-state {
@@ -443,16 +475,20 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label>実行日（入れるとカレンダーに同期）</label>
+          <label>実行日（カレンダーに同期）</label>
           <input type="date" id="inpTaskDate">
         </div>
         <div class="field">
-          <label>状態</label>
-          <select id="inpTaskStatus">
-            <option value="open">未完了</option>
-            <option value="done">完了</option>
-          </select>
+          <label>期限（任意・ガントに○表示）</label>
+          <input type="date" id="inpTaskDeadline">
         </div>
+      </div>
+      <div class="field">
+        <label>状態</label>
+        <select id="inpTaskStatus">
+          <option value="open">未完了</option>
+          <option value="done">完了</option>
+        </select>
       </div>
       <div class="field">
         <label>詳細メモ（Google Tasksと同期）</label>
